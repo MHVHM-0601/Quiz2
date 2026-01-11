@@ -1,0 +1,730 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Quiz – Absolutismus & Ludwig XIV. (65 Fragen mit Bildern, Wiederholen)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body{font-family:Arial,sans-serif;background:#f3f4f6;margin:0;padding:20px}
+  .card{max-width:900px;margin:auto;background:#fff;padding:24px;border-radius:16px;box-shadow:0 10px 25px rgba(0,0,0,.1)}
+  h1{margin:0 0 6px;font-size:24px}
+  .counter{color:#555;margin-bottom:10px}
+  .badge{display:inline-block;background:#eef2ff;border-radius:999px;padding:6px 10px;font-size:13px;margin:6px 6px 0 0}
+  .question{font-size:20px;margin:18px 0 10px;font-weight:700}
+  .qimg{max-width:100%;border-radius:12px;display:none;margin:10px 0}
+  .answers button{
+    width:100%;text-align:left;margin:10px 0;padding:12px 14px;border-radius:12px;border:none;
+    font-size:16px;cursor:pointer;background:#e5e7eb
+  }
+  .answers button:hover{filter:brightness(0.98)}
+  .answers button:disabled{cursor:default;opacity:0.95}
+  .answers button.correct{background:#bbf7d0}
+  .answers button.wrong{background:#fecaca}
+  .note{margin-top:10px;padding:12px 14px;border-radius:12px;background:#eef2ff;display:none}
+  .next{margin-top:14px;padding:10px 16px;border-radius:12px;border:none;background:#111827;color:#fff;font-size:16px;cursor:pointer;display:none}
+  .score{margin-top:10px;font-weight:700}
+  .small{color:#6b7280;font-size:13px;margin-top:6px;line-height:1.35}
+
+  .overlay{position:fixed;inset:0;background:rgba(17,24,39,.5);display:none;align-items:center;justify-content:center;padding:20px}
+  .modal{max-width:640px;width:100%;background:#fff;border-radius:16px;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+  .modal h2{margin:0 0 8px;font-size:20px}
+  .modal p{margin:0 0 14px;line-height:1.35}
+  .modal button{padding:10px 16px;border-radius:12px;border:none;background:#111827;color:#fff;font-size:16px;cursor:pointer}
+  .modal .ghost{background:transparent;color:#111827;border:1px solid #d0d5dd;margin-left:10px}
+</style>
+</head>
+<body>
+
+<div class="card">
+  <h1>Quiz: Absolutismus & Ludwig XIV. (65 Fragen)</h1>
+  <div>
+    <span class="badge" id="roundBadge">Runde: 1</span>
+    <span class="badge" id="modeBadge">Modus: Normal</span>
+  </div>
+
+  <div class="counter" id="counter"></div>
+  <div class="question" id="question"></div>
+
+  <!-- Bild (optional) -->
+  <img id="questionImage" class="qimg" alt="Bild zur Frage">
+
+  <div class="answers" id="answers"></div>
+  <div class="note" id="note"></div>
+
+  <button class="next" id="nextBtn">Nächste Frage</button>
+  <div class="score" id="score"></div>
+
+  <div class="small">
+    Tipp: Erst anklicken, dann kurz erklären lassen, warum es stimmt.<br>
+    Nach der normalen Runde werden automatisch alle falsch beantworteten Fragen wiederholt.
+  </div>
+</div>
+
+<div class="overlay" id="overlay" aria-hidden="true">
+  <div class="modal">
+    <h2 id="overlayTitle">…</h2>
+    <p id="overlayText">…</p>
+    <div>
+      <button id="overlayPrimary">Weiter</button>
+      <button id="overlaySecondary" class="ghost" style="display:none;">Nochmal spielen</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ===== 50 Fragen (dein Original) + 15 Bildfragen ===== */
+const ALL = [
+  {q:"1) Was ist Absolutismus?",
+   a:[{t:"Herrschaftsform, in der der König alle Macht besitzt.",c:true},
+      {t:"Herrschaftsform, in der das Volk per Wahl alles entscheidet.",c:false},
+      {t:"Herrschaftsform, in der mehrere Könige gleichzeitig regieren.",c:false}],
+   explain:"Im Absolutismus konzentriert sich die Macht beim König."},
+
+  {q:"2) Wie rechtfertigte Ludwig XIV. seine Macht?",
+   a:[{t:"Mit dem Gottesgnadentum (Gott habe ihn eingesetzt).",c:true},
+      {t:"Mit Volksabstimmungen.",c:false},
+      {t:"Mit einem Parlament, das ihn wählte.",c:false}],
+   explain:"Gottesgnadentum: Macht wird religiös begründet."},
+
+  {q:"3) Warum sagt Ludwig XIV.: „Der Staat bin ich“?",
+   a:[{t:"Er setzte Staat und seine Person gleich und duldete keine Macht neben sich.",c:true},
+      {t:"Er wollte die Macht mit dem Volk teilen.",c:false},
+      {t:"Er war nur Symbolfigur ohne Macht.",c:false}],
+   explain:"Typisch absolutistisch: Der König steht über allem."},
+
+  {q:"4) War Frankreich im Absolutismus ein moderner Staat?",
+   a:[{t:"Nur teilweise: Verwaltung/Heer modern, aber keine Grundrechte und Mitbestimmung.",c:true},
+      {t:"Ja, vollständig modern wie heute.",c:false},
+      {t:"Nein, ohne jede Organisation.",c:false}],
+   explain:"Organisatorisch teils modern, politisch nicht modern."},
+
+  {q:"5) Wer waren die Hugenotten?",
+   a:[{t:"Französische Protestanten (Calvinisten).",c:true},
+      {t:"Katholische Priester in Frankreich.",c:false},
+      {t:"Königliche Soldaten.",c:false}],
+   explain:"Hugenotten = protestantische Minderheit."},
+
+  {q:"6) Was geschah 1685 mit den Hugenotten?",
+   a:[{t:"Aufhebung des Edikts von Nantes; Verfolgung/Flucht/Zwangsbekehrung.",c:true},
+      {t:"Mehr Rechte und Religionsfreiheit.",c:false},
+      {t:"Einführung der Demokratie.",c:false}],
+   explain:"1685 wurde der Schutz der Hugenotten beendet."},
+
+  {q:"7) Warum ist die Hugenottenverfolgung wichtig für „moderner Staat“?",
+   a:[{t:"Sie zeigt fehlende Religionsfreiheit und fehlende Grundrechte.",c:true},
+      {t:"Sie zeigt Pressefreiheit.",c:false},
+      {t:"Sie zeigt Gleichbehandlung aller.",c:false}],
+   explain:"Moderne Staaten schützen Rechte – Verfolgung spricht dagegen."},
+
+  {q:"8) Was hat Preußen mit den Hugenotten zu tun?",
+   a:[{t:"Preußen nahm viele geflohene Hugenotten auf und profitierte von ihrem Wissen.",c:true},
+      {t:"Preußen vertrieb die Hugenotten ebenfalls.",c:false},
+      {t:"Die Hugenotten gründeten Preußen.",c:false}],
+   explain:"Zuwanderung brachte Fachkräfte und Wirtschaftskraft."},
+
+  {q:"9) Hat Ludwig XIV. Preußen reformiert?",
+   a:[{t:"Nein, aber seine Politik hatte indirekte Folgen (Flucht der Hugenotten).",c:true},
+      {t:"Ja, er war König von Preußen.",c:false},
+      {t:"Ja, Preußen wurde von Frankreich regiert.",c:false}],
+   explain:"Preußen reagierte auf die Folgen, Ludwig reformierte es nicht."},
+
+  {q:"10) War Straßburg Opfer französischer Aggression?",
+   a:[{t:"Straßburg wurde 1681 besetzt, ergab sich aber per Kapitulationsabkommen und behielt zunächst Rechte.",c:true},
+      {t:"Straßburg wurde komplett zerstört.",c:false},
+      {t:"Straßburg blieb immer unabhängig.",c:false}],
+   explain:"Machtpolitik ja, aber mit Abkommen/Privilegien."},
+
+  {q:"11) Wie ist die Situation am Oberrhein heute?",
+   a:[{t:"Zusammenarbeit (z. B. EU, offene Grenzen, Austausch).",c:true},
+      {t:"Dauerkrieg und geschlossene Grenzen.",c:false},
+      {t:"Frankreich kontrolliert alles allein.",c:false}],
+   explain:"Heute ist es eine europäische Grenzregion mit Kooperation."},
+
+  {q:"12) Wie ging Ludwig XIV. mit den Hugenotten um?",
+   a:[{t:"Sehr hart: Verfolgung, Zwangsbekehrung, Strafen.",c:true},
+      {t:"Sehr tolerant.",c:false},
+      {t:"Er übergab ihnen die Regierung.",c:false}],
+   explain:"Intoleranz war Teil seiner Politik der Einheit."},
+
+  {q:"13) Wie ging er mit den Ständen um, die Steuern verweigerten?",
+   a:[{t:"Er setzte sie unter Druck/umging sie; weniger offene Gewalt als bei Hugenotten.",c:true},
+      {t:"Er gab den Ständen die Macht.",c:false},
+      {t:"Er konnte nichts tun.",c:false}],
+   explain:"Der König wollte unabhängig von Ständen regieren."},
+
+  {q:"14) Was zeigt der Vergleich Hugenotten – Stände?",
+   a:[{t:"Religiöse Minderheiten wurden oft brutaler unterdrückt als politische Gegner.",c:true},
+      {t:"Politische Gegner wurden immer brutaler behandelt.",c:false},
+      {t:"Alle wurden freundlich behandelt.",c:false}],
+   explain:"Beides zeigt Macht, aber Hugenotten traf es besonders hart."},
+
+  /* --- Versailles / Hof / Adel --- */
+  {q:"15) Warum ließ Ludwig XIV. das Schloss Versailles ausbauen?",
+   a:[{t:"Um Macht und Glanz zu zeigen und den Adel am Hof zu kontrollieren.",c:true},
+      {t:"Weil Paris keine Straßen hatte.",c:false},
+      {t:"Damit Bauern dort wohnen konnten.",c:false}],
+   explain:"Versailles = Machtsymbol + Kontrolle des Adels."},
+
+  {q:"16) Wie kontrollierte Ludwig XIV. den Adel in Versailles?",
+   a:[{t:"Durch Hofzeremoniell, Ämter und Abhängigkeit vom König.",c:true},
+      {t:"Durch freie Wahlen im Adel.",c:false},
+      {t:"Indem er den Adel zu Bauern machte.",c:false}],
+   explain:"Der Adel wurde vom König abhängig und politisch entmachtet."},
+
+  {q:"17) Was ist ein typisches Merkmal des Hoflebens in Versailles?",
+   a:[{t:"Strenges Zeremoniell und Rangordnung.",c:true},
+      {t:"Gleichheit aller Menschen.",c:false},
+      {t:"Abschaffung von Titeln.",c:false}],
+   explain:"Am Hof zählten Rang und Nähe zum König."},
+
+  {q:"18) Warum war Versailles für den Staat auch problematisch?",
+   a:[{t:"Es kostete sehr viel Geld und belastete die Finanzen.",c:true},
+      {t:"Es brachte automatisch Frieden in Europa.",c:false},
+      {t:"Es machte Steuern überflüssig.",c:false}],
+   explain:"Pracht und Hofhaltung waren extrem teuer."},
+
+  /* --- Verwaltung / Staat --- */
+  {q:"19) Was ist ein „stehendes Heer“?",
+   a:[{t:"Ein dauerhaftes, staatlich bezahltes Heer auch in Friedenszeiten.",c:true},
+      {t:"Ein Heer nur aus Bauern.",c:false},
+      {t:"Ein Heer, das nur im Sommer kämpft.",c:false}],
+   explain:"Stehendes Heer = immer verfügbar und professionell."},
+
+  {q:"20) Warum ist ein stehendes Heer typisch für einen stärkeren Staat?",
+   a:[{t:"Der Staat kann schnell handeln und seine Macht durchsetzen.",c:true},
+      {t:"Der Staat braucht dann keine Regeln.",c:false},
+      {t:"Der Staat kann ohne Geld auskommen.",c:false}],
+   explain:"Militär stärkt Durchsetzungskraft nach innen/außen."},
+
+  {q:"21) Wer waren „Intendanten“ in Frankreich?",
+   a:[{t:"Königliche Beamte, die Provinzen im Auftrag des Königs verwalteten.",c:true},
+      {t:"Bauernvertreter, die Gesetze machten.",c:false},
+      {t:"Protestantische Prediger.",c:false}],
+   explain:"Intendanten stärkten die zentrale Kontrolle."},
+
+  {q:"22) Was bedeutet Zentralisierung im Absolutismus?",
+   a:[{t:"Macht und Entscheidungen werden in der Hauptstadt beim König gebündelt.",c:true},
+      {t:"Jede Region macht eigene Gesetze.",c:false},
+      {t:"Der König verliert Macht.",c:false}],
+   explain:"Zentralisierung = weniger regionale Eigenständigkeit."},
+
+  {q:"23) Was bedeutet „keine Gewaltenteilung“?",
+   a:[{t:"Der König kontrolliert Gesetzgebung, Regierung und Gerichte.",c:true},
+      {t:"Drei Parteien teilen die Macht.",c:false},
+      {t:"Alle Bürger stimmen über Gesetze ab.",c:false}],
+   explain:"Im modernen Staat sind diese Bereiche getrennt."},
+
+  /* --- Wirtschaft / Merkantilismus --- */
+  {q:"24) Was ist Merkantilismus?",
+   a:[{t:"Wirtschaftspolitik: Exporte fördern, Importe begrenzen, Staat soll reich werden.",c:true},
+      {t:"Politik: Steuern abschaffen.",c:false},
+      {t:"Religion: Alle sollen protestantisch werden.",c:false}],
+   explain:"Ziel: Geld/Gold ins Land, starke Staatskasse."},
+
+  {q:"25) Welches Ziel hatte Merkantilismus vor allem?",
+   a:[{t:"Mehr Geld für den Staat (z. B. für Heer und Hof).",c:true},
+      {t:"Weniger Regeln im Staat.",c:false},
+      {t:"Abschaffung des Handels.",c:false}],
+   explain:"Staatliche Macht sollte durch Geld gestärkt werden."},
+
+  {q:"26) Was passt zu Merkantilismus?",
+   a:[{t:"Förderung von Manufakturen und staatliche Kontrolle des Handels.",c:true},
+      {t:"Keine Produktion im Land.",c:false},
+      {t:"Alle Waren nur importieren.",c:false}],
+   explain:"Manufakturen sollten Importe ersetzen und Exporte steigern."},
+
+  {q:"27) Wer war Jean-Baptiste Colbert (vereinfacht)?",
+   a:[{t:"Ein wichtiger Minister für Wirtschaft/Finanzen unter Ludwig XIV.",c:true},
+      {t:"Ein Hugenottenführer.",c:false},
+      {t:"Ein deutscher Kaiser.",c:false}],
+   explain:"Colbert steht oft für merkantilistische Politik."},
+
+  /* --- Stände / Gesellschaft --- */
+  {q:"28) Was ist eine Ständegesellschaft?",
+   a:[{t:"Gesellschaft in Stände (Klerus, Adel, Dritter Stand) eingeteilt.",c:true},
+      {t:"Gesellschaft ohne Unterschiede.",c:false},
+      {t:"Nur Bauern und Könige.",c:false}],
+   explain:"Rechte/Pflichten waren je Stand unterschiedlich."},
+
+  {q:"29) Wer gehörte zum „Dritten Stand“?",
+   a:[{t:"Bauern, Bürger, Handwerker, Kaufleute (die meisten Menschen).",c:true},
+      {t:"König und Adel.",c:false},
+      {t:"Nur Priester.",c:false}],
+   explain:"Der Dritte Stand trug oft die Steuerlast."},
+
+  {q:"30) Warum empfanden viele den Absolutismus als ungerecht?",
+   a:[{t:"Weil der Dritte Stand viel zahlte, Adel/Klerus oft Privilegien hatten.",c:true},
+      {t:"Weil alle gleich viel zahlten.",c:false},
+      {t:"Weil es keine Steuern gab.",c:false}],
+   explain:"Ungleichheit + keine Mitbestimmung."},
+
+  {q:"31) Was waren die Generalstände in Frankreich?",
+   a:[{t:"Versammlung der drei Stände (Klerus, Adel, Dritter Stand).",c:true},
+      {t:"Eine moderne Regierung.",c:false},
+      {t:"Ein französisches Regiment.",c:false}],
+   explain:"Sie hatten politisches Gewicht, wurden aber selten einberufen."},
+
+  {q:"32) Warum passten die Generalstände nicht gut zum Absolutismus?",
+   a:[{t:"Weil der König allein entscheiden wollte und keine Mitbestimmung wollte.",c:true},
+      {t:"Weil sie dem König mehr Macht gaben.",c:false},
+      {t:"Weil sie das Heer führten.",c:false}],
+   explain:"Absolutismus bedeutet: Macht beim König, nicht bei Versammlungen."},
+
+  /* --- Religion / Hugenotten vertieft --- */
+  {q:"33) Was wollte Ludwig XIV. mit religiöser Einheit erreichen?",
+   a:[{t:"Mehr Kontrolle und Stabilität: „ein König, ein Glaube“.",c:true},
+      {t:"Mehr Vielfalt und Toleranz.",c:false},
+      {t:"Weniger Kontrolle.",c:false}],
+   explain:"Einheit sollte seine Macht stärken."},
+
+  {q:"34) Welche Folge hatte die Hugenottenflucht oft für Frankreich?",
+   a:[{t:"Verlust von Fachkräften/Wissen, Schaden für Handwerk und Handel.",c:true},
+      {t:"Sofortiger Reichtum.",c:false},
+      {t:"Mehr Religionsfreiheit.",c:false}],
+   explain:"Viele Hugenotten waren gut ausgebildet."},
+
+  {q:"35) Warum profitierte Preußen wirtschaftlich von den Hugenotten?",
+   a:[{t:"Sie brachten Kenntnisse, Handwerk, Handel und neue Betriebe.",c:true},
+      {t:"Sie machten alle Steuern überflüssig.",c:false},
+      {t:"Sie stoppten jeden Handel.",c:false}],
+   explain:"Zuwanderung stärkt oft Wirtschaft und Bevölkerung."},
+
+  /* --- Straßburg / Oberrhein vertieft --- */
+  {q:"36) Was ist ein „Kapitulationsabkommen“ (vereinfacht)?",
+   a:[{t:"Ein Vertrag über die Übergabe einer Stadt mit festgelegten Bedingungen.",c:true},
+      {t:"Ein Gesetz zur Steuerbefreiung.",c:false},
+      {t:"Eine Wahlordnung.",c:false}],
+   explain:"Übergabe kann Rechte/Regeln festschreiben."},
+
+  {q:"37) Warum ist der Oberrhein heute eher ein Raum der Zusammenarbeit?",
+   a:[{t:"Wegen EU, grenzüberschreitender Arbeit/Studium und Partnerschaften.",c:true},
+      {t:"Weil Grenzen dauerhaft geschlossen sind.",c:false},
+      {t:"Weil dort keine Menschen leben.",c:false}],
+   explain:"Grenzregionen arbeiten heute oft eng zusammen."},
+
+  /* --- Kriege / Machtpolitik (schulgeeignet) --- */
+  {q:"38) Warum führte Ludwig XIV. viele Kriege (vereinfacht)?",
+   a:[{t:"Zur Machterweiterung und Sicherung französischer Interessen.",c:true},
+      {t:"Weil er keine Armee hatte.",c:false},
+      {t:"Weil er Frieden vermeiden wollte, um Steuern zu senken.",c:false}],
+   explain:"Außenpolitik war oft machtpolitisch."},
+
+  {q:"39) Was ist „Machtpolitik“?",
+   a:[{t:"Politik, die vor allem auf Stärke, Einfluss und Vorteile abzielt.",c:true},
+      {t:"Politik nur für Kunst und Musik.",c:false},
+      {t:"Politik ohne Ziele.",c:false}],
+   explain:"Machtpolitik stellt eigene Interessen in den Vordergrund."},
+
+  {q:"40) Warum waren Verträge für Ludwig XIV. manchmal „weniger wichtig“?",
+   a:[{t:"Er änderte/brach sie, wenn sie seiner Macht im Weg standen.",c:true},
+      {t:"Er hielt immer alle Verträge streng ein.",c:false},
+      {t:"Es gab damals keine Verträge.",c:false}],
+   explain:"Im Absolutismus zählt oft Nutzen für die Krone."},
+
+  /* --- Begriffe / Wiederholung / Transfer --- */
+  {q:"41) Was bedeutet „Gottesgnadentum“?",
+   a:[{t:"Der Herrscher behauptet, seine Macht komme von Gott.",c:true},
+      {t:"Der Herrscher wird jedes Jahr gewählt.",c:false},
+      {t:"Der Herrscher darf keine Gesetze machen.",c:false}],
+   explain:"Religiöse Legitimation der Herrschaft."},
+
+  {q:"42) Welche Aussage passt am besten als Fazit?",
+   a:[{t:"Starker Staat (Verwaltung/Heer), aber wenig Freiheit und Rechte.",c:true},
+      {t:"Vollständige Demokratie und Freiheit.",c:false},
+      {t:"Kein Staat und keine Regeln.",c:false}],
+   explain:"Kernidee: Organisation stark, Rechte schwach."},
+
+  {q:"43) Warum mussten viele Menschen hohe Steuern zahlen?",
+   a:[{t:"Für Kriege, Heer und den teuren Hof/Versailles.",c:true},
+      {t:"Damit es keine Verwaltung gibt.",c:false},
+      {t:"Damit Bauern reicher werden als der König.",c:false}],
+   explain:"Staat und Hofhaltung brauchten viel Geld."},
+
+  {q:"44) Warum war die Verfolgung von Minderheiten politisch gefährlich?",
+   a:[{t:"Sie kann Unruhe schaffen und Fachkräfte/Bevölkerung vertreiben.",c:true},
+      {t:"Sie macht das Land immer sofort stärker.",c:false},
+      {t:"Sie führt automatisch zu Demokratie.",c:false}],
+   explain:"Vertreibung schwächt oft Wirtschaft und Vertrauen."},
+
+  {q:"45) Was ist eine Manufaktur (vereinfacht)?",
+   a:[{t:"Frühform von Fabrik: viele Arbeitsschritte unter einem Dach, meist Handarbeit.",c:true},
+      {t:"Ein Bauernhof.",c:false},
+      {t:"Ein Parlament.",c:false}],
+   explain:"Manufakturen passen zum Merkantilismus (mehr Produktion im Land)."},
+
+
+  {q:"46) Welche Gruppe hatte im Absolutismus am wenigsten politische Rechte?",
+   a:[{t:"Der Dritte Stand (Bauern und Bürger).",c:true},
+      {t:"Der König.",c:false},
+      {t:"Der Hochadel am Hof.",c:false}],
+   explain:"Die meisten Menschen hatten keine Mitbestimmung."},
+
+  {q:"47) Warum war Versailles auch ein „Theater der Macht“?",
+   a:[{t:"Weil Pracht, Feste und Zeremoniell die Macht des Königs zeigen sollten.",c:true},
+      {t:"Weil dort nur Bauern arbeiteten.",c:false},
+      {t:"Weil es ein Parlament war.",c:false}],
+   explain:"Darstellung von Macht war Teil der Herrschaft."},
+
+  {q:"48) Was zeigt die Strafe „Galeeren“ im Zusammenhang mit den Hugenotten?",
+   a:[{t:"Wie hart und abschreckend der Staat gegen Gegner vorging.",c:true},
+      {t:"Dass Ludwig XIV. sehr tolerant war.",c:false},
+      {t:"Dass Hugenotten den König wählten.",c:false}],
+   explain:"Galeerenstrafe war extrem hart."},
+
+  {q:"49) Was passt NICHT zu einem modernen Staat?",
+   a:[{t:"Religionsverfolgung durch den Staat.",c:true},
+      {t:"Grundrechte schützen.",c:false},
+      {t:"Gewaltenteilung haben.",c:false}],
+   explain:"Moderne Staaten schützen Freiheit und Rechte."},
+
+  {q:"50) Welche Aussage trifft am ehesten zu?",
+   a:[{t:"Absolutismus: Königliche Macht sehr stark, aber kaum Kontrolle und Rechte für das Volk.",c:true},
+      {t:"Absolutismus: Volk kontrolliert den König vollständig.",c:false},
+      {t:"Absolutismus: König hat keine Aufgaben.",c:false}],
+   explain:"Das ist die Grunddefinition in einem Satz."},
+
+  // ======================
+  // 15 BILDFRAGEN (51–65)
+  // ======================
+
+  // VERSAILLES (5)
+  {
+    q:"51) Was soll der Spiegelsaal (Galerie des Glaces) in Versailles zeigen?",
+    img:"https://commons.wikimedia.org/wiki/Special:FilePath/Chateau_Versailles_Galerie_des_Glaces.jpg?width=1400",
+    a:[
+      {t:"Pracht und Macht des Königs", c:true},
+      {t:"Ein Parlament mit freien Wahlen", c:false},
+      {t:"Das Leben der Bauern auf dem Land", c:false}
+    ],
+    explain:"Der Spiegelsaal war ein Machtsymbol: Glanz und Größe des Königs."
+  },
+  {
+    q:"52) Was ist an Versailles typisch für den Absolutismus?",
+    img:"https://commons.wikimedia.org/wiki/Special:FilePath/Ch%C3%A2teau_de_Versailles%2C_galerie_des_glaces_01.jpg?width=1400",
+    a:[
+      {t:"Machtinszenierung durch riesige Architektur", c:true},
+      {t:"Gleichheit aller Stände", c:false},
+      {t:"Direkte Demokratie", c:false}
+    ],
+    explain:"Versailles sollte zeigen: Der König ist mächtig und einzigartig."
+  },
+  {
+    q:"53) Warum war Versailles politisch wichtig?",
+    img:"https://commons.wikimedia.org/wiki/Special:FilePath/Versailles_with_garden.JPG?width=1400",
+    a:[
+      {t:"Der Adel wurde am Hof kontrolliert und abhängig gemacht", c:true},
+      {t:"Dort fand die Bauernversammlung statt", c:false},
+      {t:"Es war eine Militärkaserne", c:false}
+    ],
+    explain:"Am Hof war der Adel unter Aufsicht – weniger Macht in den Provinzen."
+  },
+  {
+    q:"54) Warum war Versailles für den Staat problematisch?",
+    img:"https://commons.wikimedia.org/wiki/Special:FilePath/Chateau_de_Versailles_-_Galerie_des_Glaces.jpg?width=1400",
+    a:[
+      {t:"Es kostete enorm viel Geld (Bau, Feste, Hofhaltung)", c:true},
+      {t:"Es machte Steuern überflüssig", c:false},
+      {t:"Es verhinderte Kriege automatisch", c:false}
+    ],
+    explain:"Die Pracht war sehr teuer und belastete die Staatskasse."
+  },
+  {
+    q:"55) Was bedeutet „Hofzeremoniell“ (z. B. beim Tagesablauf des Königs)?",
+    img:"https://commons.wikimedia.org/wiki/Special:FilePath/Expo_Ceremonial_du_sacre_1115459_(lever_du_roi).jpg?width=1400",
+    a:[
+      {t:"Strenge Regeln/Rituale: Rang und Nähe zum König zählen", c:true},
+      {t:"Jeder durfte machen, was er wollte", c:false},
+      {t:"Regeln gab es nur für Bauern", c:false}
+    ],
+    explain:"Zeremoniell machte den Adel abhängig und stärkte den König."
+  },
+
+  // LUDWIG XIV. (4)
+  {
+    q:"56) Was soll dieses Herrscherporträt von Ludwig XIV. ausdrücken?",
+    img:"https://commons.wikimedia.org/wiki/Special:FilePath/Rigaud_Hyacinthe_-_Louis_XIV%2C_roi_de_France.jpg?width=1400",
+    a:[
+      {t:"Macht, Reichtum und Autorität", c:true},
+      {t:"Bescheidenheit und Gleichheit", c:false},
+      {t:"Dass der König keine Macht hat", c:false}
+    ],
+    explain:"Herrscherporträts waren Propaganda: Der König wirkt übermächtig."
+  },
+  {
+    q:"57) Warum nennt man Ludwig XIV. manchmal „Sonnenkönig“?",
+    img:"https://commons.wikimedia.org/wiki/Special:FilePath/Louis_XIV_of_France.jpg?width=1400",
+    a:[
+      {t:"Er sah sich als Mittelpunkt des Staates", c:true},
+      {t:"Er war Astronom und erfand ein Teleskop", c:false},
+      {t:"Er regierte nur am Tag", c:false}
+    ],
+    explain:"Die Sonne symbolisiert: Alles soll sich um den König drehen."
+  },
+  {
+    q:"58) Was zeigen Krönungsmantel und Insignien (z. B. Szepter) auf Bildern oft?",
+    img:"https://commons.wikimedia.org/wiki/Special:FilePath/Hyacinthe_Rigaud-_Louis_XIV%3B_Roi_de_France.jpg?width=1400",
+    a:[
+      {t:"Anspruch auf Herrschaft und Überlegenheit", c:true},
+      {t:"Dass der König arm ist", c:false},
+      {t:"Dass der König gewählt wird", c:false}
+    ],
+    explain:"Symbole sollen Macht und Legitimation sichtbar machen."
+  },
+  {
+    q:"59) Welche Aussage passt am besten zur Botschaft vieler Ludwig-XIV.-Darstellungen?",
+    img:"https://commons.wikimedia.org/wiki/Special:FilePath/Louis_le_Grand%3B_Rigaud_Hyacinthe.jpg?width=1400",
+    a:[
+      {t:"Der König duldet keine Macht neben sich", c:true},
+      {t:"Der König teilt Entscheidungen mit einem Parlament", c:false},
+      {t:"Der König hat nur symbolische Aufgaben", c:false}
+    ],
+    explain:"Absolutismus: Macht ist beim König konzentriert."
+  },
+
+  // STÄNDE (4)
+  {
+    q:"60) Was zeigt diese Karikatur zur Ständegesellschaft?",
+    img:"https://commons.wikimedia.org/wiki/Special:FilePath/R%C3%A9volution_fran%C3%A7aise._Ancien_R%C3%A9gime._Caricature_sur_les_Trois-Ordres_Le_Tiers-Etat_portant_sur_son_dos_le_Clerg%C3%A9_et_la%2C_G.23830.jpg?width=1400",
+    a:[
+      {t:"Der Dritte Stand trägt die Last für Klerus und Adel", c:true},
+      {t:"Der Adel trägt die Hauptsteuerlast", c:false},
+      {t:"Alle Stände sind gleich belastet", c:false}
+    ],
+    explain:"Kritik: Viele arbeiten/bezahlen, wenige haben Privilegien."
+  },
+  {
+    q:"61) Welcher Stand war meist am stärksten steuerlich belastet?",
+    img:"https://commons.wikimedia.org/wiki/Special:FilePath/R%C3%A9volution_fran%C3%A7aise._Ancien_R%C3%A9gime._Caricature_sur_les_Trois-Ordres_Le_Tiers-Etat_portant_sur_son_dos_le_Clerg%C3%A9_et_la%2C_G.23830.jpg?width=1400",
+    a:[
+      {t:"Der Dritte Stand", c:true},
+      {t:"Der Adel", c:false},
+      {t:"Der Klerus", c:false}
+    ],
+    explain:"Bauern und Bürger zahlten oft am meisten, hatten aber wenig Rechte."
+  },
+  {
+    q:"62) Was ist auf diesem Bild (Generalstände) grundsätzlich zu sehen?",
+    img:"https://commons.wikimedia.org/wiki/Special:FilePath/Estatesgeneral.jpg?width=1400",
+    a:[
+      {t:"Vertreter von Klerus, Adel und Drittem Stand", c:true},
+      {t:"Eine Volkswahl des Königs", c:false},
+      {t:"Eine Militärparade", c:false}
+    ],
+    explain:"Generalstände = Versammlung der drei Stände."
+  },
+  {
+    q:"63) Warum passten die Generalstände schlecht zum Absolutismus?",
+    img:"https://commons.wikimedia.org/wiki/Special:FilePath/Estatesgeneral.jpg?width=1400",
+    a:[
+      {t:"Der König wollte ohne echte Mitbestimmung regieren", c:true},
+      {t:"Sie gaben dem König mehr Macht", c:false},
+      {t:"Sie führten die Armee", c:false}
+    ],
+    explain:"Absolutismus: Der König entscheidet – Versammlungen passen schlecht dazu."
+  },
+
+  // KARTE (2)
+  {
+    q:"64) Was zeigt diese Karte vereinfacht?",
+    img:"https://commons.wikimedia.org/wiki/Special:FilePath/Flag_map_of_Kingdom_of_France_(1700).png?width=1400",
+    a:[
+      {t:"Das Königreich Frankreich um 1700", c:true},
+      {t:"Nur Handelswege in Europa", c:false},
+      {t:"Die heutigen EU-Grenzen", c:false}
+    ],
+    explain:"Karten helfen, Größe und Bedeutung Frankreichs als Großmacht zu verstehen."
+  },
+  {
+    q:"65) Warum war Frankreich zur Zeit Ludwigs XIV. besonders einflussreich?",
+    img:"https://commons.wikimedia.org/wiki/Special:FilePath/Flag_map_of_Kingdom_of_France_(1700).png?width=1400",
+    a:[
+      {t:"Starker Staat: Verwaltung, Steuern, stehendes Heer und Machtpolitik", c:true},
+      {t:"Weil es keine Armee gab", c:false},
+      {t:"Weil es keine Steuern brauchte", c:false}
+    ],
+    explain:"Zentralstaat + Heer + Geld = großer Einfluss in Europa."
+  }
+];
+
+/* ===== State ===== */
+let round = 1;
+let mode  = "Normal";
+let pool  = ALL.map((_, i) => i);
+let pos   = 0;
+let points = 0;
+let locked = false;
+
+let wrongThisRound = new Set();
+let wrongEver = new Set();
+
+/* ===== DOM ===== */
+const roundBadge = document.getElementById("roundBadge");
+const modeBadge  = document.getElementById("modeBadge");
+const counterEl  = document.getElementById("counter");
+const questionEl = document.getElementById("question");
+const questionImageEl = document.getElementById("questionImage");
+const answersEl  = document.getElementById("answers");
+const noteEl     = document.getElementById("note");
+const nextBtn    = document.getElementById("nextBtn");
+const scoreEl    = document.getElementById("score");
+
+const overlay = document.getElementById("overlay");
+const overlayTitle = document.getElementById("overlayTitle");
+const overlayText  = document.getElementById("overlayText");
+const overlayPrimary = document.getElementById("overlayPrimary");
+const overlaySecondary = document.getElementById("overlaySecondary");
+
+// Wenn ein Bild nicht lädt: ausblenden (Quiz läuft weiter)
+questionImageEl.onerror = () => {
+  questionImageEl.style.display = "none";
+  questionImageEl.removeAttribute("src");
+};
+
+/* ===== Helpers ===== */
+function shuffle(arr){
+  for(let i = arr.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function showOverlay(title, text, primaryText, primaryFn, secondaryText, secondaryFn){
+  overlayTitle.textContent = title;
+  overlayText.innerHTML = text;
+
+  overlayPrimary.textContent = primaryText;
+  overlayPrimary.onclick = () => { hideOverlay(); primaryFn(); };
+
+  if(secondaryText){
+    overlaySecondary.style.display = "inline-block";
+    overlaySecondary.textContent = secondaryText;
+    overlaySecondary.onclick = () => { hideOverlay(); secondaryFn(); };
+  } else {
+    overlaySecondary.style.display = "none";
+    overlaySecondary.onclick = null;
+  }
+
+  overlay.style.display = "flex";
+  overlay.setAttribute("aria-hidden","false");
+}
+function hideOverlay(){
+  overlay.style.display = "none";
+  overlay.setAttribute("aria-hidden","true");
+}
+
+function render(){
+  locked = false;
+  nextBtn.style.display = "none";
+  noteEl.style.display = "none";
+  noteEl.textContent = "";
+
+  roundBadge.textContent = `Runde: ${round}`;
+  modeBadge.textContent  = `Modus: ${mode}`;
+
+  const idx = pool[pos];
+  const item = ALL[idx];
+
+  counterEl.textContent = `Frage ${pos + 1} von ${pool.length}`;
+  questionEl.textContent = item.q;
+
+  // Bild anzeigen, falls vorhanden
+  if (item.img) {
+    questionImageEl.style.display = "block";
+    questionImageEl.src = item.img;
+  } else {
+    questionImageEl.style.display = "none";
+    questionImageEl.removeAttribute("src");
+  }
+
+  const answers = shuffle([...item.a]);
+  answersEl.innerHTML = "";
+
+  answers.forEach(ans => {
+    const btn = document.createElement("button");
+    btn.textContent = ans.t;
+    btn.addEventListener("click", () => select(btn, ans.c, idx));
+    answersEl.appendChild(btn);
+  });
+
+  scoreEl.textContent = `Punkte: ${points}`;
+}
+
+function select(clickedBtn, isCorrect, idx){
+  if(locked) return;
+  locked = true;
+
+  const item = ALL[idx];
+  const rightText = item.a.find(x => x.c).t;
+
+  const buttons = answersEl.querySelectorAll("button");
+  buttons.forEach(b => b.disabled = true);
+
+  if(isCorrect){
+    clickedBtn.classList.add("correct");
+    points++;
+  } else {
+    clickedBtn.classList.add("wrong");
+    wrongThisRound.add(idx);
+    wrongEver.add(idx);
+    buttons.forEach(b => {
+      if(b.textContent === rightText) b.classList.add("correct");
+    });
+  }
+
+  scoreEl.textContent = `Punkte: ${points}`;
+  noteEl.textContent = "Merke: " + item.explain;
+  noteEl.style.display = "block";
+  nextBtn.style.display = "inline-block";
+}
+
+function next(){
+  pos++;
+  if(pos >= pool.length){
+    endOfRound();
+    return;
+  }
+  render();
+}
+
+function endOfRound(){
+  if(wrongThisRound.size > 0){
+    pool = Array.from(wrongThisRound);
+    wrongThisRound.clear();
+    pos = 0;
+    round++;
+    mode = "Wiederholung";
+
+    showOverlay(
+      "Wiederholungsrunde ✅",
+      `Es werden jetzt <strong>${pool.length}</strong> falsch beantwortete Frage(n) wiederholt.`,
+      "Weiter",
+      () => render()
+    );
+  } else {
+    finish();
+  }
+}
+
+function finish(){
+  const total = ALL.length;
+  const wrong = wrongEver.size;
+  const right = total - wrong;
+  const percent = Math.round((right / total) * 100);
+
+  showOverlay(
+    "Fertig! 🎉",
+    `Am Ende richtig: <strong>${right}</strong> von <strong>${total}</strong> (${percent}%).<br>
+     Gesamtpunkte: <strong>${points}</strong>`,
+    "Nochmal spielen",
+    () => location.reload()
+  );
+}
+
+/* Start */
+nextBtn.addEventListener("click", next);
+render();
+</script>
+
+</body>
+</html>
